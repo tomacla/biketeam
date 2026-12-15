@@ -4,6 +4,7 @@ package info.tomacla.biketeam.web;
 import info.tomacla.biketeam.common.datatype.Dates;
 import info.tomacla.biketeam.domain.team.Team;
 import info.tomacla.biketeam.domain.user.User;
+import info.tomacla.biketeam.domain.userrole.Role;
 import info.tomacla.biketeam.security.OAuth2UserDetails;
 import info.tomacla.biketeam.security.completion.AccountCompletionService;
 import info.tomacla.biketeam.security.passkey.PasskeySuggestionService;
@@ -99,6 +100,7 @@ public abstract class AbstractController {
         model.addAttribute("_fullSize", false);
         model.addAttribute("_account_completion_needed", false);
         model.addAttribute("_passkey_suggestion_needed", false);
+        model.addAttribute("_closure_admin_teams", List.of());
 
         if (session != null && session.getId() != null) {
             model.addAttribute("_session", session.getId());
@@ -118,6 +120,17 @@ public abstract class AbstractController {
                 model.addAttribute("_team_admin", team.isAdmin(user));
                 model.addAttribute("_team_member", team.isMember(user));
             }
+
+            // groupes (espaces personnels compris) que l'utilisateur administre et qui n'ont pas
+            // bascule vers Pedalons : ce sont eux que l'annonce de fermeture du site concerne
+            // (roles lus cote utilisateur, deja charges : team.isAdmin chargerait tous les membres)
+            final Set<String> adminTeamIds = user.getRoles().stream()
+                    .filter(role -> Role.ADMIN.equals(role.getRole()) && role.getTeam() != null)
+                    .map(role -> role.getTeam().getId())
+                    .collect(Collectors.toSet());
+            model.addAttribute("_closure_admin_teams", teams.stream()
+                    .filter(t -> t.getPedalonsState() == null && adminTeamIds.contains(t.getId()))
+                    .collect(Collectors.toList()));
 
             model.addAttribute("_notifications", notificationService.listUnviewedByUser(user));
 

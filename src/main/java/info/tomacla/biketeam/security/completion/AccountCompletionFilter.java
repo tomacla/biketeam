@@ -67,6 +67,7 @@ public class AccountCompletionFilter extends OncePerRequestFilter {
             "/misc/**",
             "/*/image",
             "/legal-mentions",
+            "/fermeture",
             "/robots.txt"
     );
 
