@@ -1,6 +1,6 @@
 # Biketeam
 
-[![ko-fi](https://www.ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/S6S6CLH20)
+**This repo is inactive.**
 
 ## Use project
 
@@ -200,6 +200,17 @@ Aucun test automatique ne couvre la chaîne complète de filtres de sécurité :
    5. Tenter un second enregistrement avec le même appareil : il doit être refusé (`excludeCredentials`, doublé d'un contrôle serveur).
    6. Sur un navigateur sans WebAuthn, vérifier que `/login` n'affiche pas le bouton et que `/users/me` affiche « Ce navigateur ne gère pas les passkeys ».
    7. Si une team dispose d'un domaine personnalisé, ouvrir `/login` sur ce domaine et vérifier que le bouton passkey est bien absent.
+
+## Fermeture annoncée du site
+
+`SITE_CLOSURE_DATE` (facultative, propriété `site.closure.date`, format `AAAA-MM-JJ`) : date à partir de laquelle le site ne sera plus accessible. Vide par défaut : rien n'est annoncé. Une date illisible empêche le démarrage.
+
+Une fois renseignée :
+
+- un **bandeau** s'affiche sur toutes les pages, **uniquement pour les administrateurs d'au moins un groupe (ou espace personnel) qui n'a pas basculé vers Pédalons**. Il invite à migrer le groupe vers Pédalons ou à en exporter les données, mène à la page d'information et, sur les pages d'un groupe qu'ils administrent, directement à sa migration. Il est masquable pour la session et prime sur les bandeaux de complétion de compte et de passkey ; il disparaît de lui-même quand tous les groupes de l'administrateur ont basculé ;
+- la page publique **`/fermeture`** explique la fermeture à tous (administrateurs et membres), présente les deux choix d'un administrateur (migrer vers Pédalons, ou ne pas migrer et exporter les données du groupe) et liste, pour un administrateur connecté, ses groupes concernés avec les deux liens. Sans date configurée, elle répond 404.
+
+Les textes ne parlent de Pédalons que si la migration est activée (voir ci-dessous) ; sinon ils renvoient vers l'export ZIP.
 
 ## Migration vers Pédalons
 

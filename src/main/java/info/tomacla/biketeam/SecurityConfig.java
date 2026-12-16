@@ -165,7 +165,7 @@ public class SecurityConfig {
             // attention : ces routes doivent rester declarees AVANT /{teamId}/** car le pattern
             // ant /{teamId}/** matche aussi une URL a un seul segment (/register par exemple)
             auth.requestMatchers("/teams", "/notifications/**", "/autocomplete/**", "/users/*/image",
-                    "/catalog/**", "/confirm-email",
+                    "/catalog/**", "/confirm-email", "/fermeture",
                     "/register/**", "/verify-email", "/forgot-password", "/reset-password",
                     "/forms/token").permitAll();
 

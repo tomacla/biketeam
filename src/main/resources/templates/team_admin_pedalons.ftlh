@@ -15,7 +15,7 @@
             <div class="alert alert-success" role="alert">
                 Ce groupe a été migré vers Pédalons<#if pedalonsUrl != ''> : <a href="${pedalonsUrl}" class="alert-link">${pedalonsUrl}</a></#if>.
                 Toutes les adresses du groupe redirigent désormais vers Pédalons et le groupe est en lecture seule ici.
-                Rien n'a été supprimé de biketeam.
+                Rien n'a été supprimé de ${_sitename}.
             </div>
         </#if>
 
@@ -90,7 +90,7 @@
                 <p class="small text-muted">
                     Le groupe est copié sur Pédalons, ou mis à jour s'il y a déjà été copié : la migration peut être
                     relancée autant de fois que nécessaire. Elle ne change rien ici : le groupe reste modifiable et
-                    biketeam ne redirige rien tant que vous n'avez pas basculé.
+                    ${_sitename} ne redirige rien tant que vous n'avez pas basculé.
                 </p>
 
                 <button type="submit" class="btn btn-primary">Migrer vers Pédalons</button>
@@ -105,7 +105,7 @@
                 <p>
                     Une fois le groupe vérifié sur Pédalons (bilan de la dernière migration réussie, dans l'historique
                     ci-dessous), vous pouvez basculer : <strong>toutes les adresses du groupe redirigeront alors vers
-                    Pédalons</strong> et le groupe passera en lecture seule ici. Les données restent conservées sur biketeam.
+                    Pédalons</strong> et le groupe passera en lecture seule ici. Les données restent conservées sur ${_sitename}.
                 </p>
                 <p class="small text-muted">
                     Ce qui a été ajouté ou modifié ici depuis la dernière migration réussie n'est pas sur Pédalons :

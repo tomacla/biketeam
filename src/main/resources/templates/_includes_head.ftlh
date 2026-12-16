@@ -89,8 +89,11 @@
 
     <#if !_embed>
         <#include "_includes_navbar.ftlh">
-        <#-- un seul bandeau a la fois : la completion de compte a une echeance ferme, la passkey non -->
-        <#if (_account_completion_needed!false)>
+        <#-- un seul bandeau a la fois : la fermeture du site (administrateurs de groupe seulement)
+             prime sur tout, la completion de compte a une echeance ferme, la passkey non -->
+        <#if (_closureAnnounced!false) && (_closure_admin_teams![])?size gt 0>
+            <#include "_includes_closure_banner.ftlh">
+        <#elseif (_account_completion_needed!false)>
             <#include "_includes_account_completion_banner.ftlh">
         <#elseif (_passkey_suggestion_needed!false)>
             <#include "_includes_passkey_banner.ftlh">
