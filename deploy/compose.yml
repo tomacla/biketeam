@@ -1,0 +1,84 @@
+# Un projet compose par environnement (biketeam-production, biketeam-staging), lance par deploy/compose.sh.
+# Dossier du projet : $BASE (ex. /home/biketeam/production), qui contient :
+#   src/         clone du depot (contexte de build)
+#   .env         configuration de l'application, lue aussi pour l'interpolation (POSTGRES_*, RABBITMQ_*)
+#   compose.env  variables propres a compose (voir compose.env.example)
+#   data/ archives/ cache/ logs/
+# Tous les ports sont lies a 127.0.0.1 : Caddy, sur l'hote, est le seul point d'entree.
+
+name: biketeam-${ENV:?ENV manquant dans compose.env}
+
+services:
+  app:
+    build:
+      context: src
+    image: biketeam:${ENV}
+    user: "${APP_UID:-1002}:${APP_GID:-1002}"
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      RABBITMQ_HOST: rabbitmq
+      JAVA_OPTS: ${JAVA_OPTS:-}
+    command:
+      - --server.port=8080
+      - --logging.file.name=${BASE}/logs/biketeam.log
+    # memes chemins que sur l'hote : FILE_REPOSITORY, ARCHIVE_DIRECTORY et GPX_DATA_CACHE du .env restent valables
+    volumes:
+      - ${BASE}/data:${BASE}/data
+      - ${BASE}/archives:${BASE}/archives
+      - ${BASE}/cache:${BASE}/cache
+      - ${BASE}/logs:${BASE}/logs
+    ports:
+      - "127.0.0.1:${APP_PORT:?APP_PORT manquant dans compose.env}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST}
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    restart: unless-stopped
+
+  # serveur de tuiles de tiles.prendslaroue.fr : production seulement (COMPOSE_PROFILES=tiles)
+  tiles:
+    image: mbtiles-server
+    profiles: [tiles]
+    volumes:
+      - ${MBTILES_DIR:-/home/biketeam/mbtiles}:/root/mbtiles
+    ports:
+      - "127.0.0.1:5000:5000"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  rabbitdata:

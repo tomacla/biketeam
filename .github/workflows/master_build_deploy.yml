@@ -4,6 +4,11 @@ on:
   push:
     branches: [ master ]
 
+# un deploiement a la fois ; un push plus recent annule celui en attente
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   build:
 
@@ -20,24 +25,18 @@ jobs:
         cache: maven
     - name: Build with Maven
       run: mvn -B package --file pom.xml
-    - name: Upload JAR to server
-      uses: appleboy/scp-action@master
-      with:
-        host: ${{ secrets.SERVER_HOST }}
-        username: ${{ secrets.SERVER_USER }}
-        password: ${{ secrets.SERVER_PASSWORD }}
-        port: ${{ secrets.SERVER_PORT }}
-        source: "target/biketeam.jar"
-        target: "${{ secrets.JAR_PATH }}/latest"
-    - name: Restart services
-      uses: appleboy/ssh-action@master
-      with:
-        host: ${{ secrets.SERVER_HOST }}
-        username: ${{ secrets.SERVER_USER }}
-        password: ${{ secrets.SERVER_PASSWORD }}
-        port: ${{ secrets.SERVER_PORT }}
-        script: |
-          sudo /bin/systemctl stop ${{ secrets.SERVICE_NAME }}
-          mv ${{ secrets.JAR_PATH }}/biketeam.jar ${{ secrets.JAR_PATH }}/biketeam_old.jar
-          mv ${{ secrets.JAR_PATH }}/latest/target/biketeam.jar ${{ secrets.JAR_PATH }}/biketeam.jar
-          sudo /bin/systemctl start ${{ secrets.SERVICE_NAME }}
+    # Le serveur reconstruit l'image a partir de ce commit (deploy/deploy.sh) : la cle n'autorise que ce script.
+    - name: Deploy
+      env:
+        SSH_KEY: ${{ secrets.SSH_KEY }}
+        SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        SERVER_HOST: ${{ secrets.SERVER_HOST }}
+        SERVER_PORT: ${{ secrets.SERVER_PORT }}
+        SERVER_USER: ${{ secrets.SERVER_USER }}
+      run: |
+        install -m 700 -d ~/.ssh
+        printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+        chmod 600 ~/.ssh/deploy_key
+        printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        ssh -i ~/.ssh/deploy_key -p "${SERVER_PORT:-22}" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+          "$SERVER_USER@$SERVER_HOST" "production $GITHUB_SHA"
