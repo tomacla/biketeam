@@ -38,6 +38,11 @@
             </div>
          </form>
 
+        <div class="mb-3">
+            <a href="<@common.teamUrl '' '/admin/teams/export' />" class="btn btn-secondary btn-sm" role="button"><i class="bi bi-download"></i> Exporter tous les groupes (ZIP)</a>
+            <div class="small text-muted">Une archive par groupe, espaces personnels compris. Le téléchargement peut être long.</div>
+        </div>
+
         <#if teams?size gt 0>
             <ul class="list-group">
                 <li class="list-group-item list-group-item-secondary d-flex justify-content-between align-items-center">

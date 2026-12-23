@@ -212,6 +212,12 @@ Une fois renseignée :
 
 Les textes ne parlent de Pédalons que si la migration est activée (voir ci-dessous) ; sinon ils renvoient vers l'export ZIP.
 
+## Export de tous les groupes
+
+Un administrateur de la plateforme peut télécharger les données de tous les groupes depuis `/admin/teams` (bouton « Exporter tous les groupes », `/admin/teams/export`). L'archive contient un fichier `{teamId}.zip` par groupe, identique à celui que ses administrateurs obtiennent depuis `/{teamId}/admin/export`. Les espaces personnels et les groupes basculés vers Pédalons sont inclus, pas les groupes en cours de suppression. Un groupe dont la lecture échoue est listé dans `ERREURS.txt`, sans bloquer les autres.
+
+L'archive est produite au fil du téléchargement : ne pas le lancer juste avant un redémarrage de l'application, qui l'interromprait.
+
 ## Migration vers Pédalons
 
 Un administrateur de groupe peut migrer **son** groupe vers [Pédalons](https://www.pedalons.fr), depuis l'administration du groupe (entrée « Migrer vers Pédalons », `/{teamId}/admin/pedalons`). Le contrat entre les deux applications (jeton, en-têtes, JSON, codes d'erreur) est fixé par le plan `docs/plans/2026-09-22-biketeam-live-migration.md` du dépôt tribly.
