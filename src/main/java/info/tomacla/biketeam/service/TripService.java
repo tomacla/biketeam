@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -73,24 +74,24 @@ public class TripService extends AbstractPermalinkService {
 
     @RabbitListener(queues = Queues.TASK_PUBLISH_TRIPS)
     public void publishTrips() {
-        teamService.list().forEach(team -> {
+        // une seule requete pour tous les groupes : cette tache passe chaque minute, presque toujours
+        // pour rien. publishedAt est un instant, le fuseau du groupe n'intervient pas.
+        SearchTripSpecification spec = new SearchTripSpecification(
+                false, null, null,
+                null, null, null,
+                PublishedStatus.UNPUBLISHED, null, ZonedDateTime.now(ZoneOffset.UTC),
+                null, null, null);
 
-                    SearchTripSpecification spec = new SearchTripSpecification(
-                            false, null, null,
-                            null, null, Set.of(team.getId()),
-                            PublishedStatus.UNPUBLISHED, null, ZonedDateTime.now(team.getZoneId()),
-                            null, null, null);
-
-                    tripRepository.findAll(spec).forEach(trip -> {
-                        log.info("Publishing trip {} for team {}", trip.getId(), team.getId());
-                        trip.setPublishedStatus(PublishedStatus.PUBLISHED);
-                        save(trip);
-                        if (trip.isListedInFeed()) {
-                            brokerService.sendToBroker(Exchanges.PUBLISH_TRIP, TeamEntityDTO.valueOf(trip.getTeamId(), trip.getId()));
-                        }
-                    });
-                }
-        );
+        tripRepository.findAll(spec).stream()
+                .filter(trip -> teamService.isActive(trip.getTeamId()))
+                .forEach(trip -> {
+                    log.info("Publishing trip {} for team {}", trip.getId(), trip.getTeamId());
+                    trip.setPublishedStatus(PublishedStatus.PUBLISHED);
+                    save(trip);
+                    if (trip.isListedInFeed()) {
+                        brokerService.sendToBroker(Exchanges.PUBLISH_TRIP, TeamEntityDTO.valueOf(trip.getTeamId(), trip.getId()));
+                    }
+                });
 
     }
 

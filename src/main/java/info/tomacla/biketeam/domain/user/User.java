@@ -62,7 +62,9 @@ public class User {
     private Instant passwordUpdatedAt;
     @Column(name = "auth_token_seed")
     private String authTokenSeed;
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
+    // LAZY : Team.roles est EAGER. Avec les deux, charger un groupe chargeait ses membres, tous leurs
+    // groupes, les membres de ceux-ci... soit une requete par utilisateur du site.
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private Set<UserRole> roles = new HashSet<>();
 
     @Column(name = "team_id", unique = true)
