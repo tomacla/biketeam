@@ -207,28 +207,27 @@ public class RideService extends AbstractPermalinkService {
 
     @RabbitListener(queues = Queues.TASK_PUBLISH_RIDES)
     public void publishRides() {
-        teamService.list().forEach(team -> {
+        // une seule requete pour tous les groupes : cette tache passe chaque minute, presque toujours
+        // pour rien. publishedAt est un instant, le fuseau du groupe n'intervient pas.
+        SearchRideSpecification spec = new SearchRideSpecification(false,
+                null,
+                null,
+                null,
+                null,
+                null,
+                PublishedStatus.UNPUBLISHED,
+                null, ZonedDateTime.now(ZoneOffset.UTC), null, null);
 
-                    SearchRideSpecification spec = new SearchRideSpecification(false,
-                            null,
-                            null,
-                            null,
-                            null,
-                            Set.of(team.getId()),
-                            PublishedStatus.UNPUBLISHED,
-                            null, ZonedDateTime.now(team.getZoneId()), null, null);
-
-                    rideRepository.findAll(spec).forEach(ride -> {
-                        log.info("Publishing ride {} for team {}", ride.getId(), team.getId());
-                        ride.setPublishedStatus(PublishedStatus.PUBLISHED);
-                        save(ride);
-                        if (ride.isListedInFeed()) {
-                            brokerService.sendToBroker(Exchanges.PUBLISH_RIDE, TeamEntityDTO.valueOf(ride.getTeamId(), ride.getId()));
-                        }
-                    });
-
-                }
-        );
+        rideRepository.findAll(spec).stream()
+                .filter(ride -> teamService.isActive(ride.getTeamId()))
+                .forEach(ride -> {
+                    log.info("Publishing ride {} for team {}", ride.getId(), ride.getTeamId());
+                    ride.setPublishedStatus(PublishedStatus.PUBLISHED);
+                    save(ride);
+                    if (ride.isListedInFeed()) {
+                        brokerService.sendToBroker(Exchanges.PUBLISH_RIDE, TeamEntityDTO.valueOf(ride.getTeamId(), ride.getId()));
+                    }
+                });
 
     }
 

@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.Optional;
 import java.util.Set;
@@ -111,26 +112,26 @@ public class PublicationService {
 
     @RabbitListener(queues = Queues.TASK_PUBLISH_PUBLICATIONS)
     public void publishPublications() {
-        teamService.list().forEach(team -> {
-
-                    SearchPublicationSpecification spec = new SearchPublicationSpecification(
-                            false,
-                            Set.of(team.getId()),
-                            null,
-                            PublishedStatus.UNPUBLISHED,
-                            null,
-                            ZonedDateTime.now(team.getZoneId())
-                    );
-
-                    publicationRepository.findAll(spec).forEach(pub -> {
-                        log.info("Publishing publication {}", pub.getId());
-                        pub.setPublishedStatus(PublishedStatus.PUBLISHED);
-                        publicationRepository.save(pub);
-                        brokerService.sendToBroker(Exchanges.PUBLISH_PUBLICATION,
-                                TeamEntityDTO.valueOf(pub.getTeamId(), pub.getId()));
-                    });
-                }
+        // une seule requete pour tous les groupes : cette tache passe chaque minute, presque toujours
+        // pour rien. publishedAt est un instant, le fuseau du groupe n'intervient pas.
+        SearchPublicationSpecification spec = new SearchPublicationSpecification(
+                false,
+                null,
+                null,
+                PublishedStatus.UNPUBLISHED,
+                null,
+                ZonedDateTime.now(ZoneOffset.UTC)
         );
+
+        publicationRepository.findAll(spec).stream()
+                .filter(pub -> teamService.isActive(pub.getTeamId()))
+                .forEach(pub -> {
+                    log.info("Publishing publication {}", pub.getId());
+                    pub.setPublishedStatus(PublishedStatus.PUBLISHED);
+                    publicationRepository.save(pub);
+                    brokerService.sendToBroker(Exchanges.PUBLISH_PUBLICATION,
+                            TeamEntityDTO.valueOf(pub.getTeamId(), pub.getId()));
+                });
     }
 
 }

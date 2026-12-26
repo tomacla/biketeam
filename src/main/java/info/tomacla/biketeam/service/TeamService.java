@@ -71,6 +71,11 @@ public class TeamService extends AbstractPermalinkService {
 
     }
 
+    /** Vrai si le groupe existe et n'est pas en cours de suppression. */
+    public boolean isActive(String teamId) {
+        return get(teamId).filter(team -> !team.isDeletion()).isPresent();
+    }
+
     public List<Team> getLast4() {
         Sort sort = Sort.by("createdAt").descending();
         Pageable pageable = PageRequest.of(0, 4, sort);
